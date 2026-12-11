@@ -1,0 +1,21 @@
+Sample resume
+Aspiring machine learning engineer
+
+SUMMARY
+Final year CS student who likes building NLP models and putting them behind simple web apps.
+
+EXPERIENCE
+ML Intern, logistics startup (6 months)
+- Built a text classification model in Python with scikit-learn and PyTorch to route customer support tickets, raising routing accuracy from 71% to 89%.
+- Cleaned and explored 200k support tickets with Pandas and NumPy, and presented findings to the product team.
+- Wrapped the model in a FastAPI service and containerised it with Docker for the platform team.
+
+Research Assistant, university NLP lab
+- Fine-tuned a Hugging Face transformer for sentiment analysis on product reviews.
+- Wrote reproducible experiments in Jupyter notebooks and tracked results in a shared report.
+
+PROJECTS
+Semantic search for lecture notes: embedded course notes with sentence-transformers and served answers through a small Flask app.
+
+SKILLS
+Python, SQL, PyTorch, scikit-learn, Pandas, NumPy, Hugging Face, FastAPI, Flask, Docker, Git, Linux

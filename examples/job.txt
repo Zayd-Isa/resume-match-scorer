@@ -1,0 +1,18 @@
+Junior Machine Learning Engineer
+
+About the role
+You will join a small applied AI team that builds language features for our customer platform.
+
+Requirements:
+- 1+ years of experience building machine learning models in Python.
+- Hands-on experience with PyTorch or TensorFlow.
+- Experience with NLP, such as text classification or information extraction.
+- Comfortable working with data using Pandas and SQL.
+- Able to deploy models as REST APIs and package them with Docker.
+- Experience with cloud platforms, ideally AWS.
+- Clear communication with non-technical teammates.
+
+Nice to have:
+- Experience with LLMs and retrieval augmented generation.
+- Familiarity with MLOps tooling such as MLflow.
+- Kubernetes experience is a plus.
