@@ -1,0 +1,5 @@
+gradio==6.33.0
+torch==2.15.0
+transformers==5.27.1
+numpy==2.5.5
+pypdf==7.3.1
