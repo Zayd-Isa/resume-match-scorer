@@ -18,6 +18,12 @@ Final score is `55% skills + 45% requirements`. If the job post doesn't mention 
 
 It also suggests resume bullets for missing skills, but they're templates with blanks for you to fill in, not text to paste in as is.
 
+## Other features
+
+- **Upload formats.** Resumes can be pasted, or uploaded as PDF, Word (.docx) or .txt. For .docx, text inside tables is read too, since a lot of resume templates are built out of tables.
+- **Download a report.** After a check, "Download report (.md)" saves the score, skills, requirement gaps and bullet ideas as a Markdown file.
+- **Compare jobs.** In the "Compare jobs" tab, paste 2 to 10 job posts with a line containing just `---` between them. Each post's first line is used as its title. You get them ranked by score with the missing required skills for each, plus a downloadable comparison with the full breakdown per job.
+
 ## Running it
 
 ```
@@ -40,4 +46,5 @@ The tests swap the model for a simple bag-of-words encoder so they're fast and d
 
 - Skills that aren't in the list don't count towards the skills part (they can still help the requirements part).
 - Scanned PDFs don't work since there's no text to pull out. Paste the text instead.
+- Old Word .doc files aren't supported, only .docx.
 - Weights and thresholds are hand-tuned, not learned. Would be nice to fit them on real data at some point.

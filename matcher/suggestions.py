@@ -11,6 +11,7 @@ TEMPLATES = {
     "database": "Designed a {skill} schema for [app], supporting [scale or feature]",
     "cloud": "Deployed [service] with {skill}, [result, e.g. deploy time from X to Y]",
     "web": "Built [feature or API] with {skill}, used by [number] users",
+    "mobile": "Shipped [app or feature] for {skill}, reaching [downloads, rating or users]",
     "practice": "Introduced {skill} on [project], [result]",
     "soft": "[Situation] where you showed {skill}, and what came out of it",
 }

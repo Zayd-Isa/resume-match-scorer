@@ -1,14 +1,19 @@
 from __future__ import annotations
 
+import re
+import tempfile
 from html import escape
 from pathlib import Path
 
 import gradio as gr
 
-from matcher import MatchResult, score_match, suggest_bullets
+from matcher import (MatchResult, compare_jobs, comparison_report, job_title, match_report, score_match,
+                     split_jobs, suggest_bullets)
 from matcher.files import read_resume_file
 
 EXAMPLES = Path(__file__).parent / "examples"
+COMPARE_EXAMPLES = ["job.txt", "job_data_analyst.txt", "job_frontend.txt"]
+RESUME_TYPES = [".pdf", ".docx", ".txt"]
 
 CSS = """
 .card {border:1px solid var(--border-color-primary); border-radius:10px; padding:16px 18px; margin-bottom:12px;
@@ -33,6 +38,12 @@ CSS = """
 .req .ev {font-size:13px; opacity:.75; margin-top:2px;}
 .tag {font-size:11px; padding:1px 5px; border-radius:4px; margin-left:6px; background:#fdf0d5; color:#713f12;}
 .warn {font-size:14px; padding:7px 10px; border-radius:6px; background:#fdf0d5; color:#713f12; margin-bottom:10px;}
+.rank {width:100%; border-collapse:collapse; font-size:14px;}
+.rank th {text-align:left; font-weight:600; padding:6px 8px; border-bottom:1px solid var(--border-color-primary);}
+.rank td {padding:9px 8px; border-bottom:1px solid var(--border-color-primary); vertical-align:top;}
+.rank tr:last-child td {border-bottom:none;}
+.rank .num {font-size:24px; font-weight:700; line-height:1;}
+.rank .best {white-space:nowrap; display:inline-block; font-size:11px; padding:1px 6px; border-radius:4px; margin-left:6px; background:#d9f2e3; color:#14532d;}
 """
 
 
@@ -120,19 +131,70 @@ def bullets_md(r: MatchResult):
     return "\n".join(lines)
 
 
+def ranking_card(ranked):
+    rows = []
+    for i, (title, r) in enumerate(ranked, 1):
+        best = '<span class="best">best fit</span>' if i == 1 else ""
+        missing = chips(r.missing_required[:6], "missing", "Nothing required is missing")
+        rows.append(f"""
+    <tr>
+      <td>{i}</td>
+      <td><b>{escape(title)}</b>{best}</td>
+      <td><span class="num" style="color:{score_color(r.score)}">{r.score}</span><div>{r.verdict}</div></td>
+      <td>{pct(r.skill_score)}</td>
+      <td>{pct(r.semantic_score)}</td>
+      <td>{missing}</td>
+    </tr>""")
+    return f"""
+<div class="card">
+  <table class="rank">
+    <tr><th>#</th><th>Job</th><th>Score</th><th>Skills</th><th>Requirements</th><th>Missing (required)</th></tr>
+    {"".join(rows)}
+  </table>
+</div>"""
+
+
+def save_report(markdown: str, name: str) -> str:
+    # gradio serves files from the system temp dir, one folder per report so names don't clash
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:50] or "report"
+    path = Path(tempfile.mkdtemp(prefix="resume-match-")) / f"{slug}.md"
+    path.write_text(markdown, encoding="utf-8")
+    return str(path)
+
+
+def get_resume(resume_text, resume_file):
+    if resume_file is not None:
+        resume_text = read_resume_file(resume_file if isinstance(resume_file, str) else resume_file.name)
+    if not (resume_text or "").strip():
+        raise gr.Error("Paste your resume or upload a PDF, Word or text file")
+    return resume_text
+
+
 def run(resume_text, resume_file, job_text):
     try:
-        if resume_file is not None:
-            resume_text = read_resume_file(resume_file if isinstance(resume_file, str) else resume_file.name)
-        if not (resume_text or "").strip():
-            raise gr.Error("Paste your resume or upload a PDF")
+        resume_text = get_resume(resume_text, resume_file)
         if not (job_text or "").strip():
             raise gr.Error("Paste a job description")
         r = score_match(resume_text, job_text)
     except ValueError as e:
         raise gr.Error(str(e))
 
-    return score_card(r), skills_card(r), requirements_card(r), bullets_md(r), gr.update(visible=True)
+    title = job_title(job_text)
+    report = save_report(match_report(r, title), f"resume-match-{title}")
+    return (score_card(r), skills_card(r), requirements_card(r), bullets_md(r),
+            gr.update(value=report, visible=True), gr.update(visible=True), gr.update(visible=False))
+
+
+def run_compare(resume_text, resume_file, jobs_text):
+    try:
+        resume_text = get_resume(resume_text, resume_file)
+        ranked = compare_jobs(resume_text, split_jobs(jobs_text))
+    except ValueError as e:
+        raise gr.Error(str(e))
+
+    report = save_report(comparison_report(ranked), "resume-job-comparison")
+    return (ranking_card(ranked), gr.update(value=report, visible=True),
+            gr.update(visible=True), gr.update(visible=False))
 
 
 def load_example():
@@ -141,20 +203,38 @@ def load_example():
     return resume, None, job
 
 
+def load_compare_example():
+    resume = (EXAMPLES / "resume.txt").read_text(encoding="utf-8")
+    jobs = "\n\n---\n\n".join((EXAMPLES / f).read_text(encoding="utf-8").strip() for f in COMPARE_EXAMPLES)
+    return resume, None, jobs
+
+
 with gr.Blocks(title="Resume Match Scorer") as demo:
     gr.Markdown(
         "## Resume Match Scorer\n"
-        "Paste your resume and a job post to see how well they match and what's missing."
+        "Paste your resume and a job post to see how well they match and what's missing, "
+        "or compare several job posts to see which fits best."
     )
     with gr.Row(equal_height=True):
         with gr.Column():
             resume = gr.Textbox(label="Resume", lines=14, placeholder="Paste your resume here")
-            resume_file = gr.File(label="or upload a PDF / txt", file_types=[".pdf", ".txt"], height=90)
+            resume_file = gr.File(label="or upload a PDF / Word (.docx) / txt", file_types=RESUME_TYPES, height=90)
         with gr.Column():
-            job = gr.Textbox(label="Job description", lines=19, placeholder="Paste the job post here")
-    with gr.Row():
-        example_btn = gr.Button("Try an example")
-        run_btn = gr.Button("Check match", variant="primary")
+            with gr.Tabs():
+                with gr.Tab("One job"):
+                    job = gr.Textbox(label="Job description", lines=16, placeholder="Paste the job post here")
+                    with gr.Row():
+                        example_btn = gr.Button("Try an example")
+                        run_btn = gr.Button("Check match", variant="primary")
+                with gr.Tab("Compare jobs"):
+                    jobs = gr.Textbox(
+                        label="Job descriptions (2 to 10)", lines=16,
+                        placeholder="Paste several job posts, with a line containing just --- between them.\n"
+                                    "The first line of each post is used as its title.",
+                    )
+                    with gr.Row():
+                        compare_example_btn = gr.Button("Try an example")
+                        compare_btn = gr.Button("Compare jobs", variant="primary")
 
     with gr.Column(visible=False) as results:
         score_html = gr.HTML()
@@ -163,10 +243,19 @@ with gr.Blocks(title="Resume Match Scorer") as demo:
             reqs_html = gr.HTML()
         gr.Markdown("#### Bullet ideas for what's missing")
         bullets = gr.Markdown()
+        report_btn = gr.DownloadButton("Download report (.md)", visible=False)
+
+    with gr.Column(visible=False) as compare_results:
+        gr.Markdown("#### Job posts ranked by match")
+        ranking_html = gr.HTML()
+        compare_report_btn = gr.DownloadButton("Download full comparison (.md)", visible=False)
 
     example_btn.click(load_example, outputs=[resume, resume_file, job])
     run_btn.click(run, inputs=[resume, resume_file, job],
-                  outputs=[score_html, skills_html, reqs_html, bullets, results])
+                  outputs=[score_html, skills_html, reqs_html, bullets, report_btn, results, compare_results])
+    compare_example_btn.click(load_compare_example, outputs=[resume, resume_file, jobs])
+    compare_btn.click(run_compare, inputs=[resume, resume_file, jobs],
+                      outputs=[ranking_html, compare_report_btn, compare_results, results])
 
 
 if __name__ == "__main__":
