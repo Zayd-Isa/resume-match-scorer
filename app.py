@@ -2,156 +2,47 @@ from __future__ import annotations
 
 import re
 import tempfile
-from html import escape
 from pathlib import Path
 
 import gradio as gr
 
-from matcher import (MatchResult, compare_jobs, comparison_report, job_title, match_report, score_match,
-                     split_jobs, suggest_bullets)
+from look import (HEAD, MASTHEAD, bullets_card, ranking_card, requirements_card, score_card,
+                  skills_card)
+from matcher import (compare_jobs, comparison_report, job_title, match_report, score_match,
+                     split_jobs)
 from matcher.files import read_resume_file
 
 EXAMPLES = Path(__file__).parent / "examples"
 COMPARE_EXAMPLES = ["job.txt", "job_data_analyst.txt", "job_frontend.txt"]
 RESUME_TYPES = [".pdf", ".docx", ".txt"]
 
-CSS = """
-.card {border:1px solid var(--border-color-primary); border-radius:10px; padding:16px 18px; margin-bottom:12px;
-       background:var(--block-background-fill);}
-.score-row {display:flex; align-items:center; gap:20px; flex-wrap:wrap;}
-.score {font-size:52px; font-weight:700; line-height:1;}
-.verdict {font-size:19px; font-weight:600;}
-.bar {height:8px; border-radius:4px; background:var(--border-color-primary); overflow:hidden; margin-top:8px;}
-.bar div {height:100%;}
-.sub {display:flex; gap:20px; margin-top:8px; font-size:14px; opacity:.85; flex-wrap:wrap;}
-.label {font-size:14px; font-weight:600; margin:12px 0 6px;}
-.label:first-child {margin-top:0;}
-.chips {display:flex; flex-wrap:wrap; gap:6px;}
-.chip {padding:2px 9px; border-radius:999px; font-size:13px;}
-.have {background:#d9f2e3; color:#14532d;}
-.missing {background:#fde2e1; color:#7f1d1d;}
-.nice {background:#fdf0d5; color:#713f12;}
-.other {background:#e5e7eb; color:#1f2937;}
-.empty {font-size:14px; opacity:.7;}
-.req {font-size:14px; margin:0 0 9px; padding-left:10px; border-left:3px solid #e0473f;}
-.req.ok {border-left-color:#22a35a;}
-.req .ev {font-size:13px; opacity:.75; margin-top:2px;}
-.tag {font-size:11px; padding:1px 5px; border-radius:4px; margin-left:6px; background:#fdf0d5; color:#713f12;}
-.warn {font-size:14px; padding:7px 10px; border-radius:6px; background:#fdf0d5; color:#713f12; margin-bottom:10px;}
-.rank {width:100%; border-collapse:collapse; font-size:14px;}
-.rank th {text-align:left; font-weight:600; padding:6px 8px; border-bottom:1px solid var(--border-color-primary);}
-.rank td {padding:9px 8px; border-bottom:1px solid var(--border-color-primary); vertical-align:top;}
-.rank tr:last-child td {border-bottom:none;}
-.rank .num {font-size:24px; font-weight:700; line-height:1;}
-.rank .best {white-space:nowrap; display:inline-block; font-size:11px; padding:1px 6px; border-radius:4px; margin-left:6px; background:#d9f2e3; color:#14532d;}
-"""
-
-
-def score_color(score):
-    if score >= 75:
-        return "#22a35a"
-    if score >= 55:
-        return "#5b8def"
-    if score >= 35:
-        return "#e0a020"
-    return "#e0473f"
-
-
-def chips(skills, cls, empty_msg):
-    if not skills:
-        return f'<div class="empty">{empty_msg}</div>'
-    items = "".join(f'<span class="chip {cls}" title="{escape(s.category_label)}">{escape(s.name)}</span>'
-                    for s in skills)
-    return f'<div class="chips">{items}</div>'
-
-
-def pct(x):
-    return "-" if x is None else f"{round(x * 100)}%"
-
-
-def score_card(r: MatchResult):
-    color = score_color(r.score)
-    warnings = "".join(f'<div class="warn">{escape(w)}</div>' for w in r.warnings)
-    return f"""
-<div class="card">
-  {warnings}
-  <div class="score-row">
-    <div class="score" style="color:{color}">{r.score}</div>
-    <div style="flex:1; min-width:200px">
-      <div class="verdict">{r.verdict}</div>
-      <div class="bar"><div style="width:{r.score}%; background:{color}"></div></div>
-      <div class="sub">
-        <span>Skills: <b>{pct(r.skill_score)}</b></span>
-        <span>Requirements covered: <b>{pct(r.semantic_score)}</b></span>
-      </div>
-    </div>
-  </div>
-</div>"""
-
-
-def skills_card(r: MatchResult):
-    return f"""
-<div class="card">
-  <div class="label">Skills you have</div>
-  {chips(r.matched_skills, "have", "None of the listed skills found")}
-  <div class="label">Missing (required)</div>
-  {chips(r.missing_required, "missing", "None")}
-  <div class="label">Missing (nice to have)</div>
-  {chips(r.missing_preferred, "nice", "None")}
-  <div class="label">Other skills on your resume</div>
-  {chips(r.extra_skills, "other", "None")}
-</div>"""
-
-
-def req_line(m, show_evidence):
-    tag = '<span class="tag">nice to have</span>' if m.preferred else ""
-    ev = f'<div class="ev">closest match: "{escape(m.best_evidence)}"</div>' if show_evidence else ""
-    cls = "req ok" if m.covered else "req"
-    return f'<div class="{cls}">{escape(m.requirement)}{tag}{ev}</div>'
-
-
-def requirements_card(r: MatchResult):
-    gaps = "".join(req_line(m, False) for m in r.gaps) or '<div class="empty">None</div>'
-    covered = "".join(req_line(m, True) for m in r.strengths) or '<div class="empty">None</div>'
-    return f"""
-<div class="card">
-  <div class="label">Not really covered by your resume</div>
-  {gaps}
-  <div class="label">Covered</div>
-  {covered}
-</div>"""
-
-
-def bullets_md(r: MatchResult):
-    bullets = suggest_bullets(r.missing_required, r.missing_preferred)
-    if not bullets:
-        return "Nothing missing, your resume already mentions every skill in the post."
-    lines = ["Fill in the brackets with your own details (and only if you've actually done it):", ""]
-    lines += [f"- {text}" for _, text in bullets]
-    return "\n".join(lines)
-
-
-def ranking_card(ranked):
-    rows = []
-    for i, (title, r) in enumerate(ranked, 1):
-        best = '<span class="best">best fit</span>' if i == 1 else ""
-        missing = chips(r.missing_required[:6], "missing", "Nothing required is missing")
-        rows.append(f"""
-    <tr>
-      <td>{i}</td>
-      <td><b>{escape(title)}</b>{best}</td>
-      <td><span class="num" style="color:{score_color(r.score)}">{r.score}</span><div>{r.verdict}</div></td>
-      <td>{pct(r.skill_score)}</td>
-      <td>{pct(r.semantic_score)}</td>
-      <td>{missing}</td>
-    </tr>""")
-    return f"""
-<div class="card">
-  <table class="rank">
-    <tr><th>#</th><th>Job</th><th>Score</th><th>Skills</th><th>Requirements</th><th>Missing (required)</th></tr>
-    {"".join(rows)}
-  </table>
-</div>"""
+THEME = gr.themes.Base(radius_size=gr.themes.sizes.radius_sm).set(
+    # colours are defined in look.py, with light and dark versions
+    body_background_fill="var(--desk)", body_background_fill_dark="var(--desk)",
+    body_text_color="var(--ink)", body_text_color_dark="var(--ink)",
+    body_text_color_subdued="var(--pencil)", body_text_color_subdued_dark="var(--pencil)",
+    background_fill_primary="var(--paper)", background_fill_primary_dark="var(--paper)",
+    background_fill_secondary="var(--paper)", background_fill_secondary_dark="var(--paper)",
+    border_color_primary="var(--rule)", border_color_primary_dark="var(--rule)",
+    color_accent="var(--blue)",
+    block_background_fill="var(--paper)", block_background_fill_dark="var(--paper)",
+    block_border_color="var(--rule)", block_border_color_dark="var(--rule)",
+    block_label_background_fill="var(--paper)", block_label_background_fill_dark="var(--paper)",
+    block_label_text_color="var(--ink)", block_label_text_color_dark="var(--ink)",
+    block_title_text_color="var(--ink)", block_title_text_color_dark="var(--ink)",
+    input_background_fill="var(--paper)", input_background_fill_dark="var(--paper)",
+    input_border_color="var(--rule)", input_border_color_dark="var(--rule)",
+    input_border_color_focus="var(--blue)", input_border_color_focus_dark="var(--blue)",
+    input_placeholder_color="var(--pencil)", input_placeholder_color_dark="var(--pencil)",
+    button_primary_background_fill="var(--ink)", button_primary_background_fill_dark="var(--ink)",
+    button_primary_background_fill_hover="var(--blue)", button_primary_background_fill_hover_dark="var(--blue)",
+    button_primary_text_color="var(--paper)", button_primary_text_color_dark="var(--paper)",
+    button_secondary_background_fill="var(--paper)", button_secondary_background_fill_dark="var(--paper)",
+    button_secondary_background_fill_hover="var(--rule)", button_secondary_background_fill_hover_dark="var(--rule)",
+    button_secondary_text_color="var(--ink)", button_secondary_text_color_dark="var(--ink)",
+    button_secondary_border_color="var(--pencil)", button_secondary_border_color_dark="var(--pencil)",
+    button_border_width="1px", button_border_width_dark="1px",
+)
 
 
 def save_report(markdown: str, name: str) -> str:
@@ -181,7 +72,7 @@ def run(resume_text, resume_file, job_text):
 
     title = job_title(job_text)
     report = save_report(match_report(r, title), f"resume-match-{title}")
-    return (score_card(r), skills_card(r), requirements_card(r), bullets_md(r),
+    return (score_card(r), skills_card(r), requirements_card(r), bullets_card(r),
             gr.update(value=report, visible=True), gr.update(visible=True), gr.update(visible=False))
 
 
@@ -210,19 +101,17 @@ def load_compare_example():
 
 
 with gr.Blocks(title="Resume Match Scorer") as demo:
-    gr.Markdown(
-        "## Resume Match Scorer\n"
-        "Paste your resume and a job post to see how well they match and what's missing, "
-        "or compare several job posts to see which fits best."
-    )
+    gr.HTML(MASTHEAD)
     with gr.Row(equal_height=True):
         with gr.Column():
-            resume = gr.Textbox(label="Resume", lines=14, placeholder="Paste your resume here")
-            resume_file = gr.File(label="or upload a PDF / Word (.docx) / txt", file_types=RESUME_TYPES, height=90)
+            resume = gr.Textbox(label="Resume", lines=14, placeholder="Paste your resume here",
+                                elem_classes="typed")
+            resume_file = gr.File(label="or upload a PDF / Word (.docx) / txt", file_types=RESUME_TYPES, height=140)
         with gr.Column():
             with gr.Tabs():
                 with gr.Tab("One job"):
-                    job = gr.Textbox(label="Job description", lines=16, placeholder="Paste the job post here")
+                    job = gr.Textbox(label="Job description", lines=16, placeholder="Paste the job post here",
+                                     elem_classes="typed")
                     with gr.Row():
                         example_btn = gr.Button("Try an example")
                         run_btn = gr.Button("Check match", variant="primary")
@@ -231,6 +120,7 @@ with gr.Blocks(title="Resume Match Scorer") as demo:
                         label="Job descriptions (2 to 10)", lines=16,
                         placeholder="Paste several job posts, with a line containing just --- between them.\n"
                                     "The first line of each post is used as its title.",
+                        elem_classes="typed",
                     )
                     with gr.Row():
                         compare_example_btn = gr.Button("Try an example")
@@ -239,14 +129,14 @@ with gr.Blocks(title="Resume Match Scorer") as demo:
     with gr.Column(visible=False) as results:
         score_html = gr.HTML()
         with gr.Row():
-            skills_html = gr.HTML()
-            reqs_html = gr.HTML()
-        gr.Markdown("#### Bullet ideas for what's missing")
-        bullets = gr.Markdown()
+            with gr.Column():
+                skills_html = gr.HTML()
+                bullets = gr.HTML()
+            with gr.Column():
+                reqs_html = gr.HTML()
         report_btn = gr.DownloadButton("Download report (.md)", visible=False)
 
     with gr.Column(visible=False) as compare_results:
-        gr.Markdown("#### Job posts ranked by match")
         ranking_html = gr.HTML()
         compare_report_btn = gr.DownloadButton("Download full comparison (.md)", visible=False)
 
@@ -259,4 +149,4 @@ with gr.Blocks(title="Resume Match Scorer") as demo:
 
 
 if __name__ == "__main__":
-    demo.launch(css=CSS)
+    demo.launch(theme=THEME, head=HEAD)
