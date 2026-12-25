@@ -146,11 +146,13 @@ def score_match(resume_text: str, job_text: str, encoder: Encoder | None = None)
 
     # skills
     reqs = _job_requirements(job_text)
-    required, preferred = _split_job_skills(job_text, reqs)
+    # bullets like "- Python" are too short to compare by meaning, but they still name skills
+    skill_reqs = (requirements(job_text, min_words=1) or reqs) if reqs else []
+    required, preferred = _split_job_skills(job_text, skill_reqs)
     listed_skills = extract_skills(resume_text)
     resume_skills = with_implied(listed_skills)
 
-    alternatives = _alternatives_met(reqs, resume_skills)
+    alternatives = _alternatives_met(skill_reqs, resume_skills)
     required -= alternatives
     preferred -= alternatives
 
