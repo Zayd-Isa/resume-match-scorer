@@ -116,3 +116,38 @@ def test_framework_implies_rest_apis():
     result = score_match("Built a FastAPI backend for an app. " * 20, job, encoder=bag_of_words_encoder)
     assert result.missing_required == []
     assert "REST APIs" not in {s.name for s in result.extra_skills}
+
+@pytest.mark.parametrize("job, expected", [
+    ("Requirements:\n- Python", [("Python", False)]),
+    ("Python\nSQL", [("Python", False), ("SQL", False)]),
+    ("Requirements:\n- Python\n\nNice to have:\n- AWS", [("Python", False), ("AWS", True)]),
+])
+def test_job_post_with_only_tiny_lines_is_scored(job, expected):
+    r = score_match("Built APIs in Python and SQL for a data team", job, bag_of_words_encoder)
+    assert [(m.requirement, m.preferred) for m in r.requirement_matches] == expected
+    assert "Python" in {s.name for s in r.matched_skills}
+    assert 0 < r.score <= 100
+
+
+@pytest.mark.parametrize("job", ["---", "Requirements:", "..."])
+def test_job_post_with_nothing_to_compare_is_explained(job):
+    with pytest.raises(ValueError, match="requirements in that job post"):
+        score_match("Built APIs in Python", job, bag_of_words_encoder)
+
+def test_short_skill_bullets_count_as_skills_only():
+    job = """Requirements:
+- Experience building machine learning models.
+- Python
+- PyTorch/TensorFlow
+
+Nice to have:
+- AWS
+
+Benefits:
+- Excel training
+"""
+    r = score_match("Built machine learning models in Python and PyTorch", job, bag_of_words_encoder)
+    assert {"Python", "PyTorch"} <= {s.name for s in r.matched_skills}
+    assert r.missing_required == []  # TensorFlow is covered by PyTorch
+    assert [s.name for s in r.missing_preferred] == ["AWS"]
+    assert len(r.requirement_matches) == 1

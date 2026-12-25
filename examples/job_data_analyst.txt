@@ -1,0 +1,17 @@
+Data Analyst (Graduate)
+
+About the role
+You will turn our product and sales data into reports and dashboards that the business uses every week.
+
+Requirements:
+- Strong SQL, including joins, window functions and aggregations.
+- Experience analysing data with Python (Pandas) or Excel.
+- Building dashboards in Power BI or Tableau.
+- Data cleaning and data modeling for reporting.
+- Clear communication of findings to non-technical stakeholders.
+- Attention to detail and good time management.
+
+Nice to have:
+- Experience with a cloud data warehouse such as BigQuery or Snowflake.
+- Familiarity with dbt or Airflow.
+- Basic statistics and A/B testing.

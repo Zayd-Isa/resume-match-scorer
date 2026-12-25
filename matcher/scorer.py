@@ -121,6 +121,20 @@ def _alternatives_met(reqs: list[Requirement], have: set[Skill]) -> set[Skill]:
     return met
 
 
+def _job_requirements(job_text: str) -> list[Requirement]:
+    reqs = requirements(job_text)
+    if reqs or any(not c.endswith(":") for c in chunk(job_text)):
+        return reqs
+    # nothing but headings and tiny lines like "- Python", so those lines are the requirements
+    reqs = [r for r in requirements(job_text, min_words=1) if re.search(r"\w", r.text)]
+    if not reqs:
+        lines = (line.strip() for line in job_text.splitlines())
+        reqs = [Requirement(line) for line in lines if re.search(r"\w", line) and not line.endswith(":")]
+    if not reqs:
+        raise ValueError("Couldn't find any requirements in that job post. Try pasting more of it.")
+    return reqs
+
+
 def score_match(resume_text: str, job_text: str, encoder: Encoder | None = None) -> MatchResult:
     if not resume_text.strip() or not job_text.strip():
         raise ValueError("Need both a resume and a job description.")
@@ -131,12 +145,14 @@ def score_match(resume_text: str, job_text: str, encoder: Encoder | None = None)
         warnings.append("Resume is very short, the score might be off.")
 
     # skills
-    reqs = requirements(job_text)
-    required, preferred = _split_job_skills(job_text, reqs)
+    reqs = _job_requirements(job_text)
+    # bullets like "- Python" are too short to compare by meaning, but they still name skills
+    skill_reqs = (requirements(job_text, min_words=1) or reqs) if reqs else []
+    required, preferred = _split_job_skills(job_text, skill_reqs)
     listed_skills = extract_skills(resume_text)
     resume_skills = with_implied(listed_skills)
 
-    alternatives = _alternatives_met(reqs, resume_skills)
+    alternatives = _alternatives_met(skill_reqs, resume_skills)
     required -= alternatives
     preferred -= alternatives
 

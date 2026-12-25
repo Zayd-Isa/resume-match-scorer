@@ -71,7 +71,7 @@ def chunk(text: str) -> list[str]:
     return chunks
 
 
-def requirements(job_text: str) -> list[Requirement]:
+def requirements(job_text: str, min_words: int = MIN_CHUNK_WORDS) -> list[Requirement]:
     # anything under a "nice to have" / "preferred" heading, or a line ending
     # in "is a plus", counts as preferred
     reqs: list[Requirement] = []
@@ -89,7 +89,7 @@ def requirements(job_text: str) -> list[Requirement]:
         if not line or section == "skip":
             continue
         for sentence in _SENTENCE_SPLIT.split(line):
-            if len(sentence.split()) < MIN_CHUNK_WORDS:
+            if len(sentence.split()) < min_words:
                 continue
             self_preferred = bool(re.search(r"\b(is a plus|a plus|nice to have|preferred|bonus)\b", sentence, re.IGNORECASE))
             reqs.append(Requirement(sentence.strip(), section == "preferred" or self_preferred))

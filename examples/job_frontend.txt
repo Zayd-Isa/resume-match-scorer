@@ -1,0 +1,17 @@
+Junior Frontend Developer
+
+About the role
+Join our web team building the customer dashboard used by thousands of small businesses.
+
+Requirements:
+- Solid JavaScript and TypeScript.
+- Experience building UIs with React and Next.js.
+- Good HTML and CSS, including responsive layouts.
+- Consuming REST APIs and handling loading and error states.
+- Writing unit tests with Jest or similar.
+- Comfortable with Git and code reviews.
+
+Nice to have:
+- Redux or another state management library.
+- Accessibility (WCAG) know-how.
+- Working from Figma designs.

@@ -25,6 +25,12 @@ TAXONOMY: dict[str, dict[str, list[str]]] = {
         "SQL": [],
         "Bash": ["shell scripting", "shell script"],
         "MATLAB": [],
+        "Dart": [],
+        "Perl": [],
+        "Lua": [],
+        "Haskell": [],
+        "Elixir": [],
+        "Solidity": [],
     },
     "ml": {
         "Machine Learning": ["ml", "machine-learning"],
@@ -42,6 +48,10 @@ TAXONOMY: dict[str, dict[str, list[str]]] = {
         "Statistics": ["statistical analysis", "statistical modeling", "hypothesis testing", "a/b testing"],
         "Feature Engineering": [],
         "Embeddings": ["vector embeddings", "semantic search", "vector search"],
+        "Data Science": ["data scientist"],
+        "AI Agents": ["ai agent", "agentic", "llm agents", "multi-agent", "multi agent systems"],
+        "Speech Recognition": ["asr", "speech-to-text", "speech to text"],
+        "Anomaly Detection": ["outlier detection", "fraud detection"],
     },
     "ml_tool": {
         "PyTorch": ["torch"],
@@ -58,6 +68,12 @@ TAXONOMY: dict[str, dict[str, list[str]]] = {
         "MLflow": [],
         "Vector Databases": ["vector database", "vector db", "pinecone", "faiss", "chroma", "chromadb", "weaviate", "qdrant", "pgvector"],
         "Jupyter": ["jupyter notebook", "jupyter notebooks", "jupyterlab"],
+        "JAX": [],
+        "ONNX": ["onnx runtime"],
+        "Weights & Biases": ["wandb", "w&b"],
+        "Anthropic API": ["anthropic", "claude api"],
+        "vLLM": [],
+        "DVC": ["data version control"],
     },
     "data": {
         "Pandas": [],
@@ -65,7 +81,7 @@ TAXONOMY: dict[str, dict[str, list[str]]] = {
         "Matplotlib": ["seaborn", "plotly"],
         "Spark": ["pyspark", "apache spark"],
         "Data Analysis": ["data analytics", "exploratory data analysis", "eda"],
-        "Data Visualization": ["dashboards", "dashboarding"],
+        "Data Visualization": ["data visualisation", "dashboards", "dashboarding"],
         "Power BI": ["powerbi"],
         "Tableau": [],
         "Excel": ["microsoft excel", "spreadsheets"],
@@ -74,6 +90,13 @@ TAXONOMY: dict[str, dict[str, list[str]]] = {
         "dbt": [],
         "Kafka": ["apache kafka"],
         "Data Warehousing": ["data warehouse", "snowflake", "bigquery", "redshift"],
+        "Polars": [],
+        "Hadoop": ["hdfs", "hive"],
+        "Databricks": [],
+        "Flink": ["apache flink"],
+        "Looker": ["looker studio"],
+        "Data Modeling": ["data modelling", "dimensional modeling", "dimensional modelling"],
+        "Data Cleaning": ["data cleansing", "data wrangling", "data preprocessing"],
     },
     "database": {
         "PostgreSQL": ["postgres", "postgresql"],
@@ -84,17 +107,25 @@ TAXONOMY: dict[str, dict[str, list[str]]] = {
         "SQLite": [],
         "Firebase": ["firestore"],
         "NoSQL": ["dynamodb", "cassandra"],
+        "Elasticsearch": ["elastic search", "opensearch"],
+        "Oracle": ["oracle database", "oracle db", "pl/sql", "plsql"],
+        "Neo4j": ["graph database", "graph databases"],
+        "Supabase": [],
     },
     "cloud": {
         "AWS": ["amazon web services", "ec2", "s3", "lambda", "sagemaker"],
         "Azure": ["microsoft azure", "azure ml", "azure machine learning", "azure openai"],
         "GCP": ["google cloud", "google cloud platform", "vertex ai"],
-        "Docker": ["containers", "containerization"],
+        "Docker": ["containers", "containerization", "containerisation", "containerised", "containerized"],
         "Kubernetes": ["k8s"],
         "Terraform": ["infrastructure as code", "iac"],
         "CI/CD": ["ci cd", "continuous integration", "continuous delivery", "continuous deployment", "github actions", "gitlab ci", "jenkins", "azure devops"],
         "Linux": ["unix"],
         "Serverless": [],
+        "Helm": ["helm charts", "helm chart"],
+        "Ansible": [],
+        "Nginx": [],
+        "Monitoring": ["observability", "prometheus", "grafana", "datadog"],
     },
     "web": {
         "React": ["react.js", "reactjs"],
@@ -113,6 +144,20 @@ TAXONOMY: dict[str, dict[str, list[str]]] = {
         "Spring": ["spring boot"],
         "Gradio": [],
         "Streamlit": [],
+        "Svelte": ["sveltekit"],
+        "Redux": [],
+        "Laravel": [],
+        "Ruby on Rails": ["ruby on rails"],
+        "gRPC": [],
+        "WebSockets": ["websocket", "web sockets"],
+        "UI/UX": ["ui design", "ux design", "ui/ux design", "user experience design"],
+        "Figma": [],
+    },
+    "mobile": {
+        "Android": ["android development", "android studio"],
+        "iOS": ["ios development", "swiftui"],
+        "React Native": [],
+        "Flutter": [],
     },
     "practice": {
         "Git": ["github", "gitlab", "version control"],
@@ -122,12 +167,21 @@ TAXONOMY: dict[str, dict[str, list[str]]] = {
         "Data Structures & Algorithms": ["data structures", "algorithms", "dsa"],
         "OOP": ["object oriented programming", "object-oriented programming", "object-oriented"],
         "Security": ["cybersecurity", "authentication", "oauth"],
+        "Code Review": ["code reviews", "reviewing code"],
+        "Debugging": ["troubleshooting"],
+        "Technical Writing": ["technical documentation", "writing documentation"],
+        "Accessibility": ["a11y", "wcag"],
+        "Design Patterns": [],
+        "Performance Optimization": ["performance optimisation", "performance tuning", "profiling"],
     },
     "soft": {
         "Communication": ["communication skills", "stakeholder communication", "presenting"],
         "Teamwork": ["collaboration", "cross-functional", "team player"],
         "Leadership": ["mentoring", "mentorship", "led a team", "team lead"],
         "Problem Solving": ["problem-solving", "analytical thinking", "critical thinking"],
+        "Time Management": ["prioritization", "prioritisation", "managing deadlines"],
+        "Adaptability": ["adaptable", "fast learner", "quick learner"],
+        "Attention to Detail": ["detail-oriented", "detail oriented"],
     },
 }
 
@@ -139,6 +193,7 @@ CATEGORY_LABELS = {
     "database": "Database",
     "cloud": "Cloud / DevOps",
     "web": "Web / API",
+    "mobile": "Mobile",
     "practice": "Engineering practice",
     "soft": "Soft skill",
 }
@@ -146,7 +201,8 @@ CATEGORY_LABELS = {
 # too ambiguous on their own (cv = resume, rest = "rest assured", etc)
 _AMBIGUOUS = {"ts", "tf", "dl", "cv", "rl", "ml", "node", "express", "rest", "mongo",
               "lambda", "s3", "containers", "transformers", "sprints", "presenting",
-              "go", "excel", "spring"}  # "go to", "excel at", "spring internship"
+              "go", "excel", "spring",  # "go to", "excel at", "spring internship"
+              "helm", "hive", "profiling"}  # "at the helm", "customer profiling"
 
 # C and R are single letters so only match them inside a list of languages
 _SINGLE_LETTER_CONTEXT = {
@@ -212,14 +268,30 @@ IMPLIES = {
     "LlamaIndex": ["LLMs"],
     "OpenAI API": ["LLMs"],
     "Kubernetes": ["Docker"],
+    "Helm": ["Kubernetes"],
+    "Next.js": ["React"],
+    "React Native": ["React"],
+    "Redux": ["React"],
+    "Flutter": ["Dart"],
+    "Laravel": ["PHP"],
+    "Ruby on Rails": ["Ruby"],
+    "Databricks": ["Spark"],
+    "AI Agents": ["LLMs"],
+    "Anthropic API": ["LLMs"],
+    "vLLM": ["LLMs"],
 }
 
 
 def with_implied(skills: set[Skill]) -> set[Skill]:
     by_name = {s.name: s for s in all_skills()}
     out = set(skills)
-    for s in skills:
-        out.update(by_name[name] for name in IMPLIES.get(s.name, []))
+    # follow chains too: Helm -> Kubernetes -> Docker
+    todo = list(skills)
+    while todo:
+        for name in IMPLIES.get(todo.pop().name, []):
+            if by_name[name] not in out:
+                out.add(by_name[name])
+                todo.append(by_name[name])
     return out
 
 
